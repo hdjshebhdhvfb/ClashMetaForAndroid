@@ -12,7 +12,12 @@ import com.github.kr328.clash.design.util.bindAppBarElevation
 import com.github.kr328.clash.design.util.layoutInflater
 import com.github.kr328.clash.design.util.root
 import com.github.kr328.clash.service.clash.module.FluidCloud
+import com.github.kr328.clash.service.model.FluidCloudPanel
+import com.github.kr328.clash.service.model.FluidCloudSpeed
 import com.github.kr328.clash.service.store.ServiceStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class AppSettingsDesign(
     context: Context,
@@ -91,7 +96,7 @@ class AppSettingsDesign(
 
             category(R.string.service)
 
-            switch(
+            val traffic = switch(
                 value = srvStore::dynamicNotification,
                 icon = R.drawable.ic_baseline_domain,
                 title = R.string.show_traffic,
@@ -101,7 +106,7 @@ class AppSettingsDesign(
             }
 
             if (FluidCloud.isSupported) {
-                switch(
+                val cloud = switch(
                     value = srvStore::fluidCloud,
                     icon = R.drawable.ic_baseline_flash_on,
                     title = R.string.fluid_cloud,
@@ -109,6 +114,42 @@ class AppSettingsDesign(
                 ) {
                     enabled = !running
                 }
+
+                val panel = selectableList(
+                    value = srvStore::fluidCloudPanel,
+                    values = FluidCloudPanel.values(),
+                    valuesText = arrayOf(
+                        R.string.fluid_cloud_panel_latency,
+                        R.string.fluid_cloud_panel_traffic
+                    ),
+                    icon = R.drawable.ic_baseline_view_list,
+                    title = R.string.fluid_cloud_panel
+                ) { enabled = false }
+
+                val speed = selectableList(
+                    value = srvStore::fluidCloudSpeed,
+                    values = FluidCloudSpeed.values(),
+                    valuesText = arrayOf(
+                        R.string.fluid_cloud_speed_both,
+                        R.string.fluid_cloud_speed_download,
+                        R.string.fluid_cloud_speed_upload
+                    ),
+                    icon = R.drawable.ic_baseline_swap_vert,
+                    title = R.string.fluid_cloud_speed
+                ) { enabled = false }
+
+                val updateOptions = OnChangedListener {
+                    launch(Dispatchers.Main) {
+                        val enabled = withContext(Dispatchers.IO) {
+                            srvStore.fluidCloud && srvStore.dynamicNotification
+                        }
+                        panel.enabled = enabled
+                        speed.enabled = enabled
+                    }
+                }
+                traffic.listener = updateOptions
+                cloud.listener = updateOptions
+                updateOptions.onChanged()
 
                 clickable(
                     title = R.string.live_update_settings,

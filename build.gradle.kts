@@ -102,8 +102,10 @@ subprojects {
                 isDefault = true
                 dimension = flavorDimensionList[0]
                 if (!removeSuffix) {
-                    versionCode = 211040
-                    versionNameSuffix = ".Alpha.ColorOS.2"
+                    versionCode = 211041
+                    versionName = "V1.1"
+                    resValue("string", "release_name", versionName!!)
+                    resValue("integer", "release_code", "$versionCode")
                 }
 
 

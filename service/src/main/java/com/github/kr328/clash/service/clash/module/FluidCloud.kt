@@ -2,7 +2,6 @@ package com.github.kr328.clash.service.clash.module
 
 import android.app.Notification
 import android.content.Context
-import android.graphics.Bitmap
 import android.os.Build
 import androidx.annotation.RequiresApi
 import com.github.kr328.clash.common.compat.getColorCompat
@@ -12,6 +11,7 @@ import com.github.kr328.clash.core.model.Traffic
 import com.github.kr328.clash.core.util.downloadBytes
 import com.github.kr328.clash.core.util.uploadBytes
 import com.github.kr328.clash.service.R
+import com.github.kr328.clash.service.model.FluidCloudSpeed
 
 /** ColorOS renders the system Live Update, including its own lighting and transitions. */
 object FluidCloud {
@@ -27,72 +27,77 @@ object FluidCloud {
         proxy: ActiveProxy?,
         now: Traffic?,
         direct: Boolean = false,
-        graph: Bitmap? = null,
-        proxyAction: Notification.Action? = null
+        graph: TrafficGraph? = null,
+        proxyAction: Notification.Action? = null,
+        stopAction: Notification.Action? = null,
+        speed: FluidCloudSpeed = FluidCloudSpeed.Both
     ): Notification {
         val delay = proxy?.delay?.takeIf { it in 1..65534 }
-        val latency = delay?.let { "$it ms" } ?: "—"
-        val accent = when {
+        val latency = context.getString(R.string.fluid_cloud_latency) + " " +
+            (delay?.let { "$it ms" } ?: "—")
+        val accent = context.getColorCompat(when {
             delay == null -> R.color.live_connected
             delay < 150 -> R.color.live_fast
             delay < 300 -> R.color.live_moderate
             else -> R.color.live_slow
-        }
+        })
+        val title = proxy?.name?.trim()?.takeIf { it.isNotEmpty() }
+            ?: context.getString(if (direct) R.string.fluid_cloud_direct else R.string.fluid_cloud_waiting)
         val builder = Notification.Builder.recoverBuilder(context, base.clone())
-            .setColor(context.getColorCompat(accent))
+            .setContentTitle(title)
+            .setColor(accent)
             .setColorized(false)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
 
-        // Some ColorOS versions also show the subtext prominently. Keep only the
-        // session totals there, and never inherit a profile name as the node.
-        val title = proxy?.name?.trim()?.takeIf { it.isNotEmpty() }
-            ?: context.getString(if (direct) R.string.fluid_cloud_direct else R.string.fluid_cloud_waiting)
-        builder.setContentTitle(title)
-        if (proxyAction != null && !direct) builder.addAction(proxyAction)
+        // A single action gets the entire bottom row on promoted Android 17 notifications.
+        // Keep node selection available by tapping the card, separate from disconnect.
+        if (stopAction != null) {
+            builder.addAction(stopAction)
+            if (!direct && proxyAction != null) builder.setContentIntent(proxyAction.actionIntent)
+        } else if (!direct && proxyAction != null) {
+            builder.addAction(proxyAction)
+        }
 
         // Same platform extras as NotificationCompat 1.17, keeping this project's API 35 build.
         builder.extras.putBoolean("android.requestPromotedOngoing", true)
         val idle = delay?.let { "${it}ms" } ?: context.getString(R.string.running)
         if (now == null) {
-            builder.setContentText(if (proxy == null) context.getString(R.string.running)
-                else "${context.getString(R.string.fluid_cloud_latency)}  $latency")
+            builder.setContentText(if (proxy == null) context.getString(R.string.running) else latency)
             builder.extras.putString("android.shortCriticalText", idle)
         } else {
-            val down = now.downloadBytes()
-            val up = now.uploadBytes()
-            val download = LiveRate(down)
-            val upload = LiveRate(up)
-            val chip = when {
-                down == 0L && up == 0L -> idle
-                up > down -> "↑${upload.compact}"
-                else -> "↓${download.compact}"
+            val download = LiveRate(now.downloadBytes())
+            val upload = LiveRate(now.uploadBytes())
+            val chip = when (speed) {
+                FluidCloudSpeed.Download -> "↓${download.compact}"
+                FluidCloudSpeed.Upload -> "↑${upload.compact}"
+                FluidCloudSpeed.Both -> if (now == 0L) idle else "↓${download.short}↑${upload.short}"
             }
             builder.extras.putString("android.shortCriticalText", chip)
-            val rates = "↓ ${download.value} ${download.unit}   ↑ ${upload.value} ${upload.unit}"
-            builder.setContentText(if (proxy == null) rates else "$rates   ·   $latency")
-            if (graph != null) builder.setLargeIcon(graph)
+            val rates = "↓${download.compact}   ↑${upload.compact}"
+            val summary = if (proxy == null) rates else "$latency  ·  $rates"
+            builder.setContentText(summary)
+            if (graph != null) {
+                builder.setStyle(Notification.BigTextStyle().bigText(graph.details(context, summary)))
+            }
+        }
 
-            // A standard notification is also promotable on firmware without MetricStyle.
-            if (Build.VERSION.SDK_INT >= 37 && proxy != null) {
-                metrics?.let {
-                    try {
-                        val style = it.create(context, download, upload, delay)
-                        return builder.setStyle(style).build()
-                    } catch (e: Exception) {
-                        Log.w("MetricStyle unavailable, using text", e)
-                        builder.setStyle(null)
-                    }
+        if (proxy != null && (graph == null || now == null)) {
+            val value = (delay ?: 0).coerceAtMost(MAX_DELAY)
+            val progress = progressApi
+            if (progress != null) {
+                try {
+                    return promote(builder.setStyle(progress.create(value, accent)))
+                } catch (e: Exception) {
+                    Log.w("ProgressStyle unavailable, using standard progress", e)
+                    builder.setStyle(null)
                 }
             }
-            // BigText keeps the compact line intact on Android 16 while making
-            // the expanded values legible at larger system font sizes.
-            val details = buildString {
-                append("↓  ${context.getString(R.string.fluid_cloud_download)}    ${download.value} ${download.unit}")
-                append("\n↑  ${context.getString(R.string.fluid_cloud_upload)}    ${upload.value} ${upload.unit}")
-                if (proxy != null) append("\n${context.getString(R.string.fluid_cloud_latency)}    $latency")
-            }
-            builder.setStyle(Notification.BigTextStyle().bigText(details))
+            builder.setProgress(MAX_DELAY, value, false)
         }
+        return promote(builder)
+    }
+
+    private fun promote(builder: Notification.Builder): Notification {
         val notification = builder.build()
         // Android 16 originally required colorization. QPR1 and later disallow it.
         // Probe the ROM's own eligibility check since both versions report API 36.
@@ -109,30 +114,27 @@ object FluidCloud {
     private fun requiresColorization(notification: Notification): Boolean =
         runCatching { eligibilityCheck?.invoke(notification) }.getOrNull() == false
 
-    private val metrics by lazy { runCatching { MetricStyleApi() }.getOrNull() }
+    // Only the visual scale saturates. Always show the exact measurement in milliseconds.
+    private const val MAX_DELAY = 500
+    private val progressApi by lazy { runCatching { ProgressStyleApi() }.getOrNull() }
 
-    // Cache the public Android 17 constructors and method; no private OEM APIs.
-    private class MetricStyleApi {
-        private val style = Class.forName("android.app.Notification\$MetricStyle")
+    // Cache public API 36 methods while the project still compiles against SDK 35.
+    private class ProgressStyleApi {
+        private val style = Class.forName("android.app.Notification\$ProgressStyle")
             .asSubclass(Notification.Style::class.java)
-        private val metric = Class.forName("android.app.Notification\$Metric")
+        private val segment = Class.forName("android.app.Notification\$ProgressStyle\$Segment")
         private val newStyle = style.getConstructor()
-        private val newValue = Class.forName("android.app.Notification\$Metric\$FixedText")
-            .getConstructor(CharSequence::class.java, CharSequence::class.java)
-        private val newMetric = metric.getConstructor(
-            Class.forName("android.app.Notification\$Metric\$MetricValue"), CharSequence::class.java
-        )
-        private val addMetric = style.getMethod("addMetric", metric)
+        private val newSegment = segment.getConstructor(Int::class.javaPrimitiveType)
+        private val setColor = segment.getMethod("setColor", Int::class.javaPrimitiveType)
+        private val addSegment = style.getMethod("addProgressSegment", segment)
+        private val setProgress = style.getMethod("setProgress", Int::class.javaPrimitiveType)
 
-        fun create(context: Context, down: LiveRate, up: LiveRate, delay: Int?): Notification.Style {
+        fun create(value: Int, color: Int): Notification.Style {
             val result = newStyle.newInstance()
-            fun add(value: String, unit: String?, label: Int) {
-                val item = newMetric.newInstance(newValue.newInstance(value, unit), context.getText(label))
-                addMetric.invoke(result, item)
-            }
-            add(down.value, down.unit, R.string.fluid_cloud_download)
-            add(up.value, up.unit, R.string.fluid_cloud_upload)
-            add(delay?.toString() ?: "—", delay?.let { "ms" }, R.string.fluid_cloud_latency)
+            val track = newSegment.newInstance(MAX_DELAY)
+            setColor.invoke(track, color)
+            addSegment.invoke(result, track)
+            setProgress.invoke(result, value)
             return result
         }
     }

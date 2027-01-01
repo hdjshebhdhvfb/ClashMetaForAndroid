@@ -7,6 +7,7 @@ internal class LiveRate(bytes: Long) {
     val value: String
     val unit: String
     val compact: String
+    val short: String
 
     init {
         var rate = bytes.toDouble()
@@ -28,6 +29,8 @@ internal class LiveRate(bytes: Long) {
             3 -> "GiB/s"
             else -> "TiB/s"
         }
+        // Drop the per-second suffix and redundant decimals in the two-direction chip.
+        short = if (bytes == 0L) "0" else value.removeSuffix(".0") + unit.first()
         compact = "$value${unit.first()}/s"
     }
 }

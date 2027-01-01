@@ -71,7 +71,14 @@
     <string name="show_traffic">显示流量</string>
     <string name="show_traffic_summary">在通知中自动刷新流量</string>
     <string name="fluid_cloud">ColorOS 流体云</string>
-    <string name="fluid_cloud_summary">显示当前节点和最近测得的延迟。开启「显示流量」后可查看实时网速。</string>
+    <string name="fluid_cloud_summary">显示当前节点和最近测得的延迟。开启「显示流量」后可自定义图表和胶囊网速。</string>
+    <string name="fluid_cloud_panel">流体云展开图表</string>
+    <string name="fluid_cloud_panel_latency">延迟进度条</string>
+    <string name="fluid_cloud_panel_traffic">流量统计折线图</string>
+    <string name="fluid_cloud_speed">胶囊网速</string>
+    <string name="fluid_cloud_speed_both">下载和上传</string>
+    <string name="fluid_cloud_speed_download">仅下载</string>
+    <string name="fluid_cloud_speed_upload">仅上传</string>
     <string name="live_update_settings">实时活动设置</string>
     <string name="live_update_settings_summary">在系统设置中允许实时活动，流体云光效由 ColorOS 控制。</string>
     <string name="live_update_settings_unavailable">请手动打开本应用的通知设置。</string>

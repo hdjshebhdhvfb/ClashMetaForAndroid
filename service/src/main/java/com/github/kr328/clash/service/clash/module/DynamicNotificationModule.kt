@@ -23,6 +23,8 @@ import com.github.kr328.clash.core.util.trafficDownload
 import com.github.kr328.clash.core.util.trafficUpload
 import com.github.kr328.clash.service.R
 import com.github.kr328.clash.service.StatusProvider
+import com.github.kr328.clash.service.model.FluidCloudPanel
+import com.github.kr328.clash.service.model.FluidCloudSpeed
 import com.github.kr328.clash.service.store.ServiceStore
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -32,18 +34,23 @@ import java.util.concurrent.TimeUnit
 internal fun statusNotification(service: Service, store: ServiceStore): Module<Unit> {
     val showTraffic = store.dynamicNotification
     val live = FluidCloud.isSupported && store.fluidCloud
-    return if (showTraffic || live) DynamicNotificationModule(service, showTraffic, live)
+    return if (showTraffic || live) DynamicNotificationModule(service, store, showTraffic, live)
     else StaticNotificationModule(service)
 }
 
 internal class DynamicNotificationModule(
     service: Service,
+    private val store: ServiceStore,
     private val showTraffic: Boolean,
     private var live: Boolean
 ) : Module<Unit>(service) {
-    private data class Snapshot(val proxy: ActiveProxy?, val now: Traffic?, val total: Traffic?, val direct: Boolean)
+    private data class Snapshot(
+        val proxy: ActiveProxy?, val now: Traffic?, val total: Traffic?, val direct: Boolean,
+        val panel: FluidCloudPanel, val speed: FluidCloudSpeed
+    )
 
     private val graph = TrafficGraph()
+    private val stopAction by lazy { vpnStopAction(service) }
     private val proxyAction by lazy {
         val intent = Intent().setComponent(Components.PROXY_ACTIVITY)
             .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
@@ -99,13 +106,18 @@ internal class DynamicNotificationModule(
             try {
                 val proxy = Clash.queryActiveProxy()
                 val direct = proxy == null && Clash.queryTunnelState().mode == TunnelState.Mode.Direct
-                val snapshot = Snapshot(proxy, now, total, direct)
+                // The settings provider and this service share process-local preferences.
+                // Include both options in the comparison so edits apply even while idle.
+                val snapshot = Snapshot(proxy, now, total, direct, store.fluidCloudPanel, store.fluidCloudSpeed)
+                val chart = now != null && snapshot.panel == FluidCloudPanel.Traffic
                 if (previous == null || previous?.proxy?.name != proxy?.name) graph.clear()
                 val graphChanged = now != null && graph.push(now)
-                if (!graphChanged && snapshot == previous) return
+                if (snapshot == previous && !(chart && graphChanged)) return
 
                 val notification = FluidCloud.build(
-                    service, builder.build(), proxy, now, direct, graph.icon(), proxyAction
+                    service, builder.build(), proxy, now, direct,
+                    graph = if (chart) graph else null,
+                    proxyAction = proxyAction, stopAction = stopAction, speed = snapshot.speed
                 )
                 notificationManager.notify(id, notification)
                 previous = snapshot

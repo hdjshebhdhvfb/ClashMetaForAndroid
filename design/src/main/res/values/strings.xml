@@ -253,7 +253,14 @@
     <string name="show_traffic">Show Traffic</string>
     <string name="show_traffic_summary">Auto refresh traffic in notification</string>
     <string name="fluid_cloud">ColorOS Fluid Cloud</string>
-    <string name="fluid_cloud_summary">Show the active node and last tested latency. Turn on Show Traffic for live speeds.</string>
+    <string name="fluid_cloud_summary">Show the active node and last tested latency. Turn on Show Traffic to customize the chart and capsule speeds.</string>
+    <string name="fluid_cloud_panel">Expanded chart</string>
+    <string name="fluid_cloud_panel_latency">Latency bar</string>
+    <string name="fluid_cloud_panel_traffic">Traffic graph</string>
+    <string name="fluid_cloud_speed">Capsule speed</string>
+    <string name="fluid_cloud_speed_both">Download and upload</string>
+    <string name="fluid_cloud_speed_download">Download only</string>
+    <string name="fluid_cloud_speed_upload">Upload only</string>
     <string name="live_update_settings">Live Update Settings</string>
     <string name="live_update_settings_summary">Allow live updates in system settings. ColorOS controls the lighting effects.</string>
     <string name="live_update_settings_unavailable">Open the notification settings for this app manually.</string>

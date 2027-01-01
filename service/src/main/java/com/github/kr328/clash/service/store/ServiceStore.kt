@@ -5,6 +5,8 @@ import com.github.kr328.clash.common.store.Store
 import com.github.kr328.clash.common.store.asStoreProvider
 import com.github.kr328.clash.service.PreferenceProvider
 import com.github.kr328.clash.service.model.AccessControlMode
+import com.github.kr328.clash.service.model.FluidCloudPanel
+import com.github.kr328.clash.service.model.FluidCloudSpeed
 import java.util.*
 
 class ServiceStore(context: Context) {
@@ -64,6 +66,18 @@ class ServiceStore(context: Context) {
     var fluidCloud by store.boolean(
         key = "fluid_cloud",
         defaultValue = true
+    )
+
+    var fluidCloudPanel by store.enum(
+        key = "fluid_cloud_panel",
+        defaultValue = FluidCloudPanel.Latency,
+        values = FluidCloudPanel.values()
+    )
+
+    var fluidCloudSpeed by store.enum(
+        key = "fluid_cloud_speed",
+        defaultValue = FluidCloudSpeed.Both,
+        values = FluidCloudSpeed.values()
     )
 
     var dynamicNotification by store.boolean(
