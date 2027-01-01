@@ -37,6 +37,7 @@ class VpnStopActionTest {
         val proxy = Robolectric.setupService(ProxyService::class.java)
         assertNull(vpnStopAction(proxy))
         val button = requireNotNull(vpnStopAction(vpn))
+        assertTrue(button.title.startsWith("⏹"))
         assertTrue(button.isAuthenticationRequired)
         assertTrue(button.actionIntent.isImmutable)
         assertTrue(button.actionIntent.isBroadcast)

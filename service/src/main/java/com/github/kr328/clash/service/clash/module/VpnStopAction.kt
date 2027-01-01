@@ -21,7 +21,9 @@ internal fun vpnStopAction(service: Service): Notification.Action? {
         service, R.id.nf_vpn_status, intent,
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_CANCEL_CURRENT
     )
-    return Notification.Action.Builder(null, service.getText(R.string.fluid_cloud_stop_vpn), stop)
+    // Promoted notifications often render actions as text only.
+    val label = "⏹\uFE0E  ${service.getText(R.string.fluid_cloud_stop_vpn)}"
+    return Notification.Action.Builder(null, label, stop)
         .setAuthenticationRequired(true)
         .build()
 }
