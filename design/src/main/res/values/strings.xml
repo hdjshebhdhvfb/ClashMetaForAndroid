@@ -297,6 +297,9 @@
     <string name="more">More</string>
     <string name="save">Save</string>
     <string name="delay_test">Delay Test</string>
+    <string name="delay_test_complete">Delay test complete for %1$s</string>
+    <string name="delay_test_no_result">No latency results for %1$s. Check the connection and try again.</string>
+    <string name="delay_test_incomplete">The delay test for %1$s did not finish. Try again.</string>
 
     <string name="format_provider_type">%1$s(%2$s)</string>
     <string name="rule">Rule</string>

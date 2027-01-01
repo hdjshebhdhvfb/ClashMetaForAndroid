@@ -202,6 +202,9 @@
     <string name="more">更多</string>
     <string name="save">儲存</string>
     <string name="delay_test">延遲測試</string>
+    <string name="delay_test_complete">%1$s 延遲測試完成</string>
+    <string name="delay_test_no_result">%1$s 未測得可用延遲，請檢查網路後重試</string>
+    <string name="delay_test_incomplete">%1$s 延遲測試未完成，請稍後重試</string>
     <string name="format_provider_type">%1$s(%2$s)</string>
     <string name="rule">規則</string>
     <string name="http">HTTP</string>

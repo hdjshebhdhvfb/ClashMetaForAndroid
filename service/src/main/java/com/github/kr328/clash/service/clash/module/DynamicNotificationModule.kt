@@ -1,5 +1,6 @@
 package com.github.kr328.clash.service.clash.module
 
+import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
@@ -17,6 +18,7 @@ import com.github.kr328.clash.common.util.ticker
 import com.github.kr328.clash.core.Clash
 import com.github.kr328.clash.core.model.ActiveProxy
 import com.github.kr328.clash.core.model.Traffic
+import com.github.kr328.clash.core.model.TunnelState
 import com.github.kr328.clash.core.util.trafficDownload
 import com.github.kr328.clash.core.util.trafficUpload
 import com.github.kr328.clash.service.R
@@ -39,7 +41,17 @@ internal class DynamicNotificationModule(
     private val showTraffic: Boolean,
     private var live: Boolean
 ) : Module<Unit>(service) {
-    private data class Snapshot(val proxy: ActiveProxy?, val now: Traffic?, val total: Traffic?)
+    private data class Snapshot(val proxy: ActiveProxy?, val now: Traffic?, val total: Traffic?, val direct: Boolean)
+
+    private val graph = TrafficGraph()
+    private val proxyAction by lazy {
+        val intent = Intent().setComponent(Components.PROXY_ACTIVITY)
+            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val open = PendingIntent.getActivity(
+            service, R.id.nf_clash_status, intent, pendingIntentFlags(PendingIntent.FLAG_UPDATE_CURRENT)
+        )
+        Notification.Action.Builder(null, service.getText(R.string.fluid_cloud_nodes), open).build()
+    }
 
     private var previous: Snapshot? = null
     private val builder = NotificationCompat.Builder(service, StaticNotificationModule.CHANNEL_ID)
@@ -85,10 +97,16 @@ internal class DynamicNotificationModule(
         val id = R.id.nf_clash_status
         if (live && Build.VERSION.SDK_INT >= 36) {
             try {
-                val snapshot = Snapshot(Clash.queryActiveProxy(), now, total)
-                if (snapshot == previous) return
+                val proxy = Clash.queryActiveProxy()
+                val direct = proxy == null && Clash.queryTunnelState().mode == TunnelState.Mode.Direct
+                val snapshot = Snapshot(proxy, now, total, direct)
+                if (previous == null || previous?.proxy?.name != proxy?.name) graph.clear()
+                val graphChanged = now != null && graph.push(now)
+                if (!graphChanged && snapshot == previous) return
 
-                val notification = FluidCloud.build(service, builder.build(), snapshot.proxy, now)
+                val notification = FluidCloud.build(
+                    service, builder.build(), proxy, now, direct, graph.icon(), proxyAction
+                )
                 notificationManager.notify(id, notification)
                 previous = snapshot
                 return

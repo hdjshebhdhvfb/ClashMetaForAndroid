@@ -55,11 +55,8 @@ class ProxyDesign(
     private var horizontalScrolling = false
     private val verticalBottomScrolled: Boolean
         get() = adapter.states[binding.pagesView.currentItem].bottom
-    private var urlTesting: Boolean
+    private val urlTesting: Boolean
         get() = adapter.states[binding.pagesView.currentItem].urlTesting
-        set(value) {
-            adapter.states[binding.pagesView.currentItem].urlTesting = value
-        }
 
     override val root: View = binding.root
 
@@ -71,10 +68,11 @@ class ProxyDesign(
         links: Map<String, ProxyState>
     ) {
         adapter.updateAdapter(position, proxies, selectable, parent, links)
+    }
 
+    fun finishUrlTesting(position: Int) {
         adapter.states[position].urlTesting = false
-
-        updateUrlTestButtonStatus()
+        if (position == binding.pagesView.currentItem) updateUrlTestButtonStatus()
     }
 
     suspend fun requestRedrawVisible() {
@@ -134,6 +132,7 @@ class ProxyDesign(
 
                     override fun onPageSelected(position: Int) {
                         uiStore.proxyLastGroup = groupNames[position]
+                        updateUrlTestButtonStatus()
                     }
                 })
             }
@@ -152,11 +151,13 @@ class ProxyDesign(
     }
 
     fun requestUrlTesting() {
-        urlTesting = true
+        if (urlTesting) return
 
-        requests.trySend(Request.UrlTest(binding.pagesView.currentItem))
-
+        val index = binding.pagesView.currentItem
+        adapter.states[index].urlTesting = true
         updateUrlTestButtonStatus()
+
+        if (requests.trySend(Request.UrlTest(index)).isFailure) finishUrlTesting(index)
     }
 
     private fun updateUrlTestButtonStatus() {

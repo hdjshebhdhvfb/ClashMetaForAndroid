@@ -2,6 +2,7 @@ package com.github.kr328.clash.service.clash.module
 
 import android.app.Notification
 import android.content.Context
+import android.graphics.Bitmap
 import android.os.Build
 import androidx.annotation.RequiresApi
 import com.github.kr328.clash.common.compat.getColorCompat
@@ -24,7 +25,10 @@ object FluidCloud {
         context: Context,
         base: Notification,
         proxy: ActiveProxy?,
-        now: Traffic?
+        now: Traffic?,
+        direct: Boolean = false,
+        graph: Bitmap? = null,
+        proxyAction: Notification.Action? = null
     ): Notification {
         val delay = proxy?.delay?.takeIf { it in 1..65534 }
         val latency = delay?.let { "$it ms" } ?: "—"
@@ -39,32 +43,37 @@ object FluidCloud {
             .setColorized(false)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
 
-        if (proxy != null) {
-            val profile = base.extras.getCharSequence(Notification.EXTRA_TITLE)
-            val totals = base.extras.getCharSequence(Notification.EXTRA_SUB_TEXT)
-            builder.setContentTitle(proxy.name)
-                .setSubText(listOfNotNull(profile, totals).joinToString("  ·  "))
-        }
+        // Some ColorOS versions also show the subtext prominently. Keep only the
+        // session totals there, and never inherit a profile name as the node.
+        val title = proxy?.name?.trim()?.takeIf { it.isNotEmpty() }
+            ?: context.getString(if (direct) R.string.fluid_cloud_direct else R.string.fluid_cloud_waiting)
+        builder.setContentTitle(title)
+        if (proxyAction != null && !direct) builder.addAction(proxyAction)
 
         // Same platform extras as NotificationCompat 1.17, keeping this project's API 35 build.
         builder.extras.putBoolean("android.requestPromotedOngoing", true)
+        val idle = delay?.let { "${it}ms" } ?: context.getString(R.string.running)
         if (now == null) {
-            if (proxy != null) {
-                builder.setContentText("${context.getString(R.string.running)}  ·  $latency")
-            }
-            builder.extras.putString("android.shortCriticalText", delay?.let { "${it}ms" }
-                ?: context.getString(R.string.running))
+            builder.setContentText(if (proxy == null) context.getString(R.string.running)
+                else "${context.getString(R.string.fluid_cloud_latency)}  $latency")
+            builder.extras.putString("android.shortCriticalText", idle)
         } else {
             val down = now.downloadBytes()
             val up = now.uploadBytes()
             val download = LiveRate(down)
             val upload = LiveRate(up)
-            val chip = if (up > down) "↑${upload.compact}" else "↓${download.compact}"
+            val chip = when {
+                down == 0L && up == 0L -> idle
+                up > down -> "↑${upload.compact}"
+                else -> "↓${download.compact}"
+            }
             builder.extras.putString("android.shortCriticalText", chip)
-            builder.setContentText("↓ ${download.value} ${download.unit}   ↑ ${upload.value} ${upload.unit}   ·   $latency")
+            val rates = "↓ ${download.value} ${download.unit}   ↑ ${upload.value} ${upload.unit}"
+            builder.setContentText(if (proxy == null) rates else "$rates   ·   $latency")
+            if (graph != null) builder.setLargeIcon(graph)
 
             // A standard notification is also promotable on firmware without MetricStyle.
-            if (Build.VERSION.SDK_INT >= 37) {
+            if (Build.VERSION.SDK_INT >= 37 && proxy != null) {
                 metrics?.let {
                     try {
                         val style = it.create(context, download, upload, delay)
@@ -75,6 +84,14 @@ object FluidCloud {
                     }
                 }
             }
+            // BigText keeps the compact line intact on Android 16 while making
+            // the expanded values legible at larger system font sizes.
+            val details = buildString {
+                append("↓  ${context.getString(R.string.fluid_cloud_download)}    ${download.value} ${download.unit}")
+                append("\n↑  ${context.getString(R.string.fluid_cloud_upload)}    ${upload.value} ${upload.unit}")
+                if (proxy != null) append("\n${context.getString(R.string.fluid_cloud_latency)}    $latency")
+            }
+            builder.setStyle(Notification.BigTextStyle().bigText(details))
         }
         val notification = builder.build()
         // Android 16 originally required colorization. QPR1 and later disallow it.

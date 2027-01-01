@@ -215,6 +215,9 @@
     <string name="more">さらに表示</string>
     <string name="save">保存</string>
     <string name="delay_test">接続テスト</string>
+    <string name="delay_test_complete">%1$s の接続テストが完了しました</string>
+    <string name="delay_test_no_result">%1$s の遅延を測定できませんでした。ネットワークを確認して再試行してください</string>
+    <string name="delay_test_incomplete">%1$s の接続テストが完了しませんでした。もう一度お試しください</string>
     <string name="format_provider_type">%1$s(%2$s)</string>
     <string name="rule">ルール</string>
     <string name="http">HTTP</string>

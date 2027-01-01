@@ -21,4 +21,7 @@
     <string name="fluid_cloud_download">Download</string>
     <string name="fluid_cloud_upload">Upload</string>
     <string name="fluid_cloud_latency">Latency</string>
+    <string name="fluid_cloud_nodes">Nodes &amp; latency</string>
+    <string name="fluid_cloud_waiting">Waiting for a proxy</string>
+    <string name="fluid_cloud_direct">Direct connection</string>
 </resources>

@@ -21,11 +21,10 @@ class ProxyViewState(
 
     var title: String = ""
     var subtitle: String = ""
-    var delayText: String = ""
+    val delayText: String = if (proxy.delay in 1..65534) proxy.delay.toString() else "—"
     var background: Int = config.unselectedBackground
     var controls: Int = config.unselectedControl
 
-    private var delay: Int = 0
     private var selected: Boolean = false
     private var parentNow: String = ""
     private var linkNow: String? = null
@@ -54,11 +53,6 @@ class ProxyViewState(
         } else {
             title = proxy.title
             subtitle = proxy.subtitle
-        }
-
-        if (delay != proxy.delay) {
-            delay = proxy.delay
-            delayText = if (proxy.delay in 0..Short.MAX_VALUE) proxy.delay.toString() else ""
         }
 
         if (parentNow !== parent.now) {

@@ -75,6 +75,9 @@
     <string name="default_name_server">Máy chủ định danh mặc định</string>
     <string name="delay">Độ trễ</string>
     <string name="delay_test">Kiểm tra độ trễ</string>
+    <string name="delay_test_complete">Đã kiểm tra độ trễ của %1$s</string>
+    <string name="delay_test_no_result">Không đo được độ trễ của %1$s. Hãy kiểm tra kết nối rồi thử lại.</string>
+    <string name="delay_test_incomplete">Chưa hoàn tất kiểm tra độ trễ của %1$s. Vui lòng thử lại.</string>
     <string name="delete">Xoá</string>
     <string name="delete_all_logs">Xóa tất cả nhật ký</string>
     <string name="delete_all_logs_warn">Tất cả nhật ký lịch sử sẽ *MẤT*</string>

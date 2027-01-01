@@ -19,4 +19,7 @@
     <string name="fluid_cloud_download">下载</string>
     <string name="fluid_cloud_upload">上传</string>
     <string name="fluid_cloud_latency">延迟</string>
+    <string name="fluid_cloud_nodes">节点与测速</string>
+    <string name="fluid_cloud_waiting">等待代理连接</string>
+    <string name="fluid_cloud_direct">直连模式</string>
 </resources>

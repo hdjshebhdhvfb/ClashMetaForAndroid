@@ -266,6 +266,9 @@
     <string name="more">Ещё</string>
     <string name="save">Сохранить</string>
     <string name="delay_test">Проверка задержки</string>
+    <string name="delay_test_complete">Проверка задержки для %1$s завершена</string>
+    <string name="delay_test_no_result">Не удалось измерить задержку для %1$s. Проверьте сеть и повторите попытку.</string>
+    <string name="delay_test_incomplete">Проверка задержки для %1$s не завершена. Попробуйте ещё раз.</string>
 
     <string name="format_provider_type">%1$s(%2$s)</string>
     <string name="rule">Правило</string>
