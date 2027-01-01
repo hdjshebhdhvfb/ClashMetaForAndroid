@@ -1,15 +1,20 @@
 package com.github.kr328.clash
 
 import android.content.ComponentName
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
 import com.github.kr328.clash.common.util.componentName
 import com.github.kr328.clash.design.AppSettingsDesign
 import com.github.kr328.clash.design.model.Behavior
 import com.github.kr328.clash.design.store.UiStore.Companion.mainActivityAlias
+import com.github.kr328.clash.design.ui.ToastDuration
 import com.github.kr328.clash.service.store.ServiceStore
 import com.github.kr328.clash.util.ApplicationObserver
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.selects.select
+import com.github.kr328.clash.design.R as DesignR
 
 class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
     override suspend fun main() {
@@ -34,12 +39,30 @@ class AppSettingsActivity : BaseActivity<AppSettingsDesign>(), Behavior {
                     }
                 }
                 design.requests.onReceive {
-                    ApplicationObserver.createdActivities.forEach {
-                        it.recreate()
+                    when (it) {
+                        AppSettingsDesign.Request.ReCreateAllActivities ->
+                            ApplicationObserver.createdActivities.forEach { activity -> activity.recreate() }
+                        AppSettingsDesign.Request.OpenLiveUpdateSettings ->
+                            design.openLiveUpdateSettings()
                     }
                 }
             }
         }
+    }
+
+    private suspend fun AppSettingsDesign.openLiveUpdateSettings() {
+        // Some ColorOS versions expose Live Updates only inside the app's notification settings.
+        val intents = listOf(
+            Intent("android.settings.APP_NOTIFICATION_PROMOTION_SETTINGS")
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        )
+        for (intent in intents) {
+            if (runCatching { startActivity(intent) }.isSuccess) return
+        }
+        showToast(DesignR.string.live_update_settings_unavailable, ToastDuration.Long)
     }
 
     override var autoRestart: Boolean

@@ -34,10 +34,7 @@ class TunService : VpnService(), CoroutineScope by CoroutineScope(Dispatchers.De
         val config = install(ConfigurationModule(self))
         val network = install(NetworkObserveModule(self))
 
-        if (store.dynamicNotification)
-            install(DynamicNotificationModule(self))
-        else
-            install(StaticNotificationModule(self))
+        install(statusNotification(self, store))
 
         install(AppListCacheModule(self))
         install(TimeZoneModule(self))

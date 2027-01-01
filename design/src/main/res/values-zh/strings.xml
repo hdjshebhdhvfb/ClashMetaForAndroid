@@ -70,6 +70,11 @@
     <string name="settings">设置</string>
     <string name="show_traffic">显示流量</string>
     <string name="show_traffic_summary">在通知中自动刷新流量</string>
+    <string name="fluid_cloud">ColorOS 流体云</string>
+    <string name="fluid_cloud_summary">显示当前节点和最近测得的延迟。开启「显示流量」后可查看实时网速。</string>
+    <string name="live_update_settings">实时活动设置</string>
+    <string name="live_update_settings_summary">在系统设置中允许实时活动，流体云光效由 ColorOS 控制。</string>
+    <string name="live_update_settings_unavailable">请手动打开本应用的通知设置。</string>
     <string name="allow_clash_auto_restart">允许 Clash 自动重启</string>
     <string name="auto_restart">自动重启</string>
     <string name="stopped">已停止</string>

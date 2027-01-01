@@ -18,4 +18,7 @@
     <string name="provider_files">Provider Files</string>
     <string name="profile_updater">Profile Updater</string>
     <string name="profile_updating">Profile Updating</string>
+    <string name="fluid_cloud_download">Download</string>
+    <string name="fluid_cloud_upload">Upload</string>
+    <string name="fluid_cloud_latency">Latency</string>
 </resources>

@@ -61,6 +61,11 @@ class ServiceStore(context: Context) {
         defaultValue = "mips"
     )
 
+    var fluidCloud by store.boolean(
+        key = "fluid_cloud",
+        defaultValue = true
+    )
+
     var dynamicNotification by store.boolean(
         key = "dynamic_notification",
         defaultValue = true

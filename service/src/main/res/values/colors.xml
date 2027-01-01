@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="color_clash">#1E4376</color>
+    <color name="live_connected">#287CFF</color>
+    <color name="live_fast">#00997D</color>
+    <color name="live_moderate">#E38916</color>
+    <color name="live_slow">#E34A53</color>
 </resources>

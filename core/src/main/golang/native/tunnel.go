@@ -21,6 +21,15 @@ func queryTunnelState() *C.char {
 	return marshalJson(response)
 }
 
+//export queryActiveProxy
+func queryActiveProxy() *C.char {
+	proxy := tunnel.QueryActiveProxy()
+	if proxy == nil {
+		return nil
+	}
+	return marshalJson(proxy)
+}
+
 //export queryNow
 func queryNow(upload, download *C.uint64_t) {
 	up, down := tunnel.Now()

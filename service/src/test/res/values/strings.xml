@@ -1,0 +1,7 @@
+<resources>
+    <!-- The shared Gradle flavors reference names normally supplied by the design module. -->
+    <string name="launch_name_meta">Clash Meta</string>
+    <string name="launch_name_alpha">Clash Meta Alpha</string>
+    <string name="application_name_meta">Clash Meta for Android</string>
+    <string name="application_name_alpha">Clash Meta for Android Alpha</string>
+</resources>

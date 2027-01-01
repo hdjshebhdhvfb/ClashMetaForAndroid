@@ -2,6 +2,14 @@ package com.github.kr328.clash.core.util
 
 import com.github.kr328.clash.core.model.Traffic
 
+fun Traffic.uploadBytes(): Long = unpackBytes(this ushr 32)
+
+fun Traffic.downloadBytes(): Long = unpackBytes(this and 0xFFFFFFFF)
+
+// down_scale_traffic stores raw bytes or hundredths of KiB, MiB or GiB.
+private fun unpackBytes(value: Long): Long =
+    if (value ushr 30 == 0L) value else scaleTraffic(value) / 100
+
 fun Traffic.trafficUpload(): String {
     return trafficString(scaleTraffic(this ushr 32))
 }

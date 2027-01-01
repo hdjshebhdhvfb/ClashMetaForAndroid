@@ -16,4 +16,7 @@
     <string name="profile_updating">設定檔更新中</string>
     <string name="profile_service_status">設定檔服務狀態</string>
     <string name="profile_process_result">設定檔處理結果</string>
+    <string name="fluid_cloud_download">下載</string>
+    <string name="fluid_cloud_upload">上傳</string>
+    <string name="fluid_cloud_latency">延遲</string>
 </resources>

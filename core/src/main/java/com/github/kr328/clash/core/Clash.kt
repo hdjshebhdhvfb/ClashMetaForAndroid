@@ -42,6 +42,12 @@ object Clash {
         return Json.decodeFromString(TunnelState.serializer(), json)
     }
 
+    fun queryActiveProxy(): ActiveProxy? {
+        val json = Bridge.nativeQueryActiveProxy() ?: return null
+
+        return Json.decodeFromString(ActiveProxy.serializer(), json)
+    }
+
     fun queryTrafficNow(): Traffic {
         return Bridge.nativeQueryTrafficNow()
     }

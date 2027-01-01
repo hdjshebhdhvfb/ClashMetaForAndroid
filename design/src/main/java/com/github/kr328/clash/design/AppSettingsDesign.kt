@@ -11,6 +11,7 @@ import com.github.kr328.clash.design.util.applyFrom
 import com.github.kr328.clash.design.util.bindAppBarElevation
 import com.github.kr328.clash.design.util.layoutInflater
 import com.github.kr328.clash.design.util.root
+import com.github.kr328.clash.service.clash.module.FluidCloud
 import com.github.kr328.clash.service.store.ServiceStore
 
 class AppSettingsDesign(
@@ -22,7 +23,7 @@ class AppSettingsDesign(
     onHideIconChange: (hide: Boolean) -> Unit,
 ) : Design<AppSettingsDesign.Request>(context) {
     enum class Request {
-        ReCreateAllActivities
+        ReCreateAllActivities, OpenLiveUpdateSettings
     }
 
     private val binding = DesignSettingsCommonBinding
@@ -97,6 +98,25 @@ class AppSettingsDesign(
                 summary = R.string.show_traffic_summary
             ) {
                 enabled = !running
+            }
+
+            if (FluidCloud.isSupported) {
+                switch(
+                    value = srvStore::fluidCloud,
+                    icon = R.drawable.ic_baseline_flash_on,
+                    title = R.string.fluid_cloud,
+                    summary = R.string.fluid_cloud_summary
+                ) {
+                    enabled = !running
+                }
+
+                clickable(
+                    title = R.string.live_update_settings,
+                    icon = R.drawable.ic_baseline_settings,
+                    summary = R.string.live_update_settings_summary
+                ) {
+                    clicked { requests.trySend(Request.OpenLiveUpdateSettings) }
+                }
             }
         }
 

@@ -3,6 +3,7 @@ package com.github.kr328.clash.service.clash.module
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.os.Build
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -11,18 +12,36 @@ import com.github.kr328.clash.common.compat.getColorCompat
 import com.github.kr328.clash.common.compat.pendingIntentFlags
 import com.github.kr328.clash.common.constants.Components
 import com.github.kr328.clash.common.constants.Intents
+import com.github.kr328.clash.common.log.Log
 import com.github.kr328.clash.common.util.ticker
 import com.github.kr328.clash.core.Clash
+import com.github.kr328.clash.core.model.ActiveProxy
+import com.github.kr328.clash.core.model.Traffic
 import com.github.kr328.clash.core.util.trafficDownload
 import com.github.kr328.clash.core.util.trafficUpload
 import com.github.kr328.clash.service.R
 import com.github.kr328.clash.service.StatusProvider
+import com.github.kr328.clash.service.store.ServiceStore
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.selects.select
 import java.util.concurrent.TimeUnit
 
-class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
+internal fun statusNotification(service: Service, store: ServiceStore): Module<Unit> {
+    val showTraffic = store.dynamicNotification
+    val live = FluidCloud.isSupported && store.fluidCloud
+    return if (showTraffic || live) DynamicNotificationModule(service, showTraffic, live)
+    else StaticNotificationModule(service)
+}
+
+internal class DynamicNotificationModule(
+    service: Service,
+    private val showTraffic: Boolean,
+    private var live: Boolean
+) : Module<Unit>(service) {
+    private data class Snapshot(val proxy: ActiveProxy?, val now: Traffic?, val total: Traffic?)
+
+    private var previous: Snapshot? = null
     private val builder = NotificationCompat.Builder(service, StaticNotificationModule.CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_logo_service)
         .setOngoing(true)
@@ -44,33 +63,46 @@ class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
     private val notificationManager = NotificationManagerCompat.from(service)
 
     private fun update() {
-        val now = Clash.queryTrafficNow()
-        val total = Clash.queryTrafficTotal()
+        val now = if (showTraffic) Clash.queryTrafficNow() else null
+        val total = if (showTraffic) Clash.queryTrafficTotal() else null
 
-        val uploading = now.trafficUpload()
-        val downloading = now.trafficDownload()
-        val uploaded = total.trafficUpload()
-        val downloaded = total.trafficDownload()
-
-        val notification = builder
-            .setContentText(
+        if (now != null && total != null) {
+            builder.setContentText(
                 service.getString(
                     R.string.clash_notification_content,
-                    "$uploading/s", "$downloading/s"
+                    "${now.trafficUpload()}/s", "${now.trafficDownload()}/s"
                 )
-            )
-            .setSubText(
+            ).setSubText(
                 service.getString(
                     R.string.clash_notification_content,
-                    uploaded, downloaded
+                    total.trafficUpload(), total.trafficDownload()
                 )
             )
-            .build()
+        } else {
+            builder.setContentText(service.getText(R.string.running))
+        }
 
-        notificationManager.notify(R.id.nf_clash_status, notification)
+        val id = R.id.nf_clash_status
+        if (live && Build.VERSION.SDK_INT >= 36) {
+            try {
+                val snapshot = Snapshot(Clash.queryActiveProxy(), now, total)
+                if (snapshot == previous) return
+
+                val notification = FluidCloud.build(service, builder.build(), snapshot.proxy, now)
+                notificationManager.notify(id, notification)
+                previous = snapshot
+                return
+            } catch (e: Exception) {
+                // An OEM rejecting the enhanced presentation must not stop the proxy.
+                live = false
+                Log.w("Falling back to the regular service notification", e)
+            }
+        }
+        notificationManager.notify(id, builder.build())
     }
 
     override suspend fun run() = coroutineScope {
+        var loaded = false
         var shouldUpdate = service.getSystemService<PowerManager>()?.isInteractive ?: true
 
         val screenToggle = receiveBroadcast(false, Channel.CONFLATED) {
@@ -82,22 +114,27 @@ class DynamicNotificationModule(service: Service) : Module<Unit>(service) {
             addAction(Intents.ACTION_PROFILE_LOADED)
         }
 
-        val ticker = ticker(TimeUnit.SECONDS.toMillis(1))
+        val ticker = ticker(TimeUnit.SECONDS.toMillis(if (showTraffic) 1 else 3))
 
         while (true) {
             select<Unit> {
                 screenToggle.onReceive {
                     when (it.action) {
-                        Intent.ACTION_SCREEN_ON ->
+                        Intent.ACTION_SCREEN_ON -> {
+                            previous = null
                             shouldUpdate = true
+                        }
                         Intent.ACTION_SCREEN_OFF ->
                             shouldUpdate = false
                     }
                 }
                 profileLoaded.onReceive {
                     builder.setContentTitle(StatusProvider.currentProfile ?: "Not selected")
+                    loaded = true
+                    previous = null
+                    if (live || !showTraffic) update()
                 }
-                if (shouldUpdate) {
+                if (shouldUpdate && (showTraffic || live) && (!live || loaded)) {
                     ticker.onReceive {
                         update()
                     }
